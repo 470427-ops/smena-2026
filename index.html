@@ -1,0 +1,136 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#152d36"><title>Мой маршрут · Табель</title><link rel="manifest" href="manifest.webmanifest">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f6;color:#18343c;font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}header{background:#132f39;color:white}header>div,main{max-width:1200px;margin:auto;padding:18px 3%}header>div,.row,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.row{justify-content:space-between}nav{margin-left:auto;gap:4px}button,input,select,textarea{font:inherit;border:1px solid #d7e0e3;background:white;color:inherit;border-radius:10px;padding:10px 13px;min-width:0}button{cursor:pointer;font-weight:600}button:hover{box-shadow:inset 0 0 0 2px #48afa3}nav button{background:none;border:0;color:#c3d3d8}nav .on{background:#31505a;color:white}.primary,header .primary{background:#ffca59;color:#192f37;border-color:transparent}.brand{font-size:20px;font-weight:750;letter-spacing:-.6px}h1,h2,p{margin:8px 0}h1{font-size:clamp(23px,4vw,32px);letter-spacing:-1px}h2{font-size:19px}small,label,.muted{color:#526a74;font-size:13px}section,.stats>div,dialog{border:1px solid #dce5e7;background:white;border-radius:16px;padding:18px;margin:14px 0}section{overflow:auto}.stats,.grid,.fields{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.stats>div{margin:10px 0}.stats b{display:block;font-size:clamp(20px,3vw,27px);letter-spacing:-.7px}.stats>div:first-child{background:#126d66;color:white}.grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.grid>small{text-align:center;padding:6px}.day{position:relative;min-height:103px;display:flex;align-items:flex-start;flex-direction:column;text-align:left;gap:3px;font-size:14px;font-weight:500;padding:9px;border-radius:10px}.day strong{font-size:16px}.done{background:#e1f5ee;color:#095f52;border-color:#bfe9db}.plan{background:#e9efff;color:#33569d;border-color:#cedcff}.off{background:#f0f2f4;color:#52616c}.diff{background:#fff2d9;color:#894c00;border-color:#f6d99f}.today{outline:2px solid #12776e;outline-offset:-2px}.tag{border-radius:6px;padding:4px 8px;font-size:13px}.day span{font-size:12px}.day em{position:absolute;right:7px;top:8px;font-style:normal;font-size:12px;font-weight:bold}.fields{grid-template-columns:1fr 1fr;margin:12px 0}.fields>*{min-width:0}input,select,textarea{display:block;width:100%;margin-top:4px;color:#18343c;font-size:16px}dialog{width:min(580px,96%);max-height:94dvh;margin:auto;color:inherit}dialog::backdrop{background:#0c2029aa}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:left}td,th{padding:10px 8px;border-bottom:1px solid #e1e8eb}th{font-size:13px;color:#526a74}details{margin:10px 0}summary{cursor:pointer;font-weight:650;padding:7px 0}.bad{color:#a04421}.mobile{display:none}#notice{background:#fff1ce;padding:10px;border-radius:10px}#notice:empty{display:none}footer{padding:15px 0;color:#526a74;font-size:13px}
+@media(max-width:780px){nav{width:100%;flex-wrap:nowrap;overflow:auto}nav button{padding:10px;font-size:14px}header>div{padding-bottom:6px}.stats{grid-template-columns:1fr 1fr;gap:7px;margin:10px 0}.stats>div,section{padding:10px;margin:0}section{margin-top:10px}.grid{gap:3px}.day{padding:4px;min-height:74px;font-size:11px;overflow:hidden}.day strong{font-size:14px}.day em,.wide{display:none}.day span{font-size:10px}.mobile{display:inline}.row{gap:6px}.tag{font-size:11px;padding:3px 5px}button{padding:9px}.fields{gap:8px}}
+@media print{header,button,footer,#notice,.noprint{display:none!important}body,main,section{background:white;margin:0;padding:0;overflow:visible;border:0}table{font-size:10px}td,th{padding:1px;font-size:9px}h1,h2,p{margin:0;font-size:13px}.stats>div,.stats b{font-size:12px;margin:0;padding:2px}.stats>div:first-child{color:black} @page{size:landscape;margin:10mm}}
+</style>
+<header><div><svg width="38" height="38" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#ffca59"/><path fill="#16313b" d="M9 10Q9 6 20 6T31 10V29H29V33H25V29H15V33H11V29H9Z"/><path fill="#ffca59" d="M12 12H28V21H12Z"/><circle cx="14" cy="25" r="1.6" fill="white"/><circle cx="26" cy="25" r="1.6" fill="white"/></svg><div class="brand">Мой маршрут</div><nav id="nav"></nav></div></header>
+<main><div id="notice"></div><div id="head"></div><div id="body"></div><footer>Личный учёт водителя · Данные хранятся в этом браузере. Сохраняйте резервные копии.</footer></main>
+<dialog id="dlg"><form id="frm"></form></dialog>
+<script>
+const $=id=>document.getElementById(id), esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),pad=n=>String(n).padStart(2,'0'),iso=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-'),today=iso(new Date()),key='route.v1',empty=()=>({rows:{},months:{},profile:{},repairs:[]})
+let data=JSON.parse(localStorage.getItem(key)||'null')||empty(),demo=false,month=today.slice(0,7),page=0
+const tabs=['Календарь','Табель','Зарплата','Ремонт','Профиль'],types=['Линия','Резерв','Выходной','Отпуск','Больничный'],work=r=>r&&types.indexOf(r.type)>=0&&types.indexOf(r.type)<2,mins=t=>+t.slice(0,2)*60 + +t.slice(3),dur=(a,b)=>a&&b?(mins(b)-mins(a)+1440)%1440:0,hm=n=>(n<0?'−':'')+Math.floor(Math.abs(n)/60)+':'+pad(Math.abs(n)%60),rub=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽',days=()=>Array.from({length:new Date(+month.slice(0,4),+month.slice(5),0).getDate()},(_,i)=>month+'-'+pad(i+1)),get=d=>data.rows[d]||{},button=(txt,fn,cl='')=>'<button type="button" class="'+cl+'" onclick="'+fn+'">'+txt+'</button>'
+function calc(r){
+ if(!work(r))return {p:0,f:0,n:0,d:0,pay:0,state:r.type?'off':''}
+ let p=dur(r.ps,r.pe)-(+r.pb||0)+(+r.pp||0),len=dur(r.s,r.e),f=+r.manual?+r.manual+(+r.z||0):r.s?len-(+r.b||0)+(+r.z||0):0,n=0
+ if(r.s)for(let i=0;i<len;i++){let m=(mins(r.s)+i)%1440;if(m<360||m>=1320)n++}
+ n=r.n!=null&&r.n!==''?+r.n:Math.min(n,f)
+ let d=f&&r.ps?f-p:0,rate=+(r.type==='Резерв'?r.reserve:r.rate)||0
+ return {p,f,n,d,pay:rate*(f*(r.holiday?2:1)+n*(+r.premium||0)/100)/60,state:f?(d||r.ps&&(r.ps!==r.s||r.pe!==r.e)?'diff':'done'):'plan'}
+}
+function save(){if(!demo)try{localStorage.setItem(key,JSON.stringify(data))}catch{alert('Нет места. Данные только в памяти, скачайте копию.')}render()}
+function move(n){month=iso(new Date(+month.slice(0,4),+month.slice(5)-1+n,1)).slice(0,7);render()}
+function example(){demo=!demo;data=JSON.parse(localStorage.getItem(key)||'null')||empty()
+ if(demo){data=empty();data.profile={rate:500,reserve:420,premium:40};days().forEach((d,i)=>{data.rows[d]=i%4>1?{type:'Выходной'}:{...data.profile,type:'Линия',route:i%4?'776':'42',exit:'05',bus:'04123',ps:'06:00',pe:'14:00',s:i<17?'06:00':'',e:i<17?i%5?'14:00':'14:30':''}})}render()}
+function render(){
+ $('nav').innerHTML=tabs.map((t,i)=>button(t,'page='+i+';render()',page===i?'on':'')).join('')
+ $('notice').innerHTML=demo?'Демонстрация · Изменения в примере временные. '+button('К моим данным','example()'):''
+ let ds=days(),rs=ds.map(get),cs=rs.map(calc),sum=k=>cs.reduce((s,c)=>s+c[k],0),m=data.months[month]||{},total=sum('pay')+(+m.extra||0)-(+m.minus||0),title=new Date(month+'-01T12:00').toLocaleDateString('ru',{month:'long',year:'numeric'}).replace(' г.','')
+ $('head').innerHTML=page<3?'<div class="row"><div class="row">'+button('‹','move(-1)')+'<h1>'+title[0].toUpperCase()+title.slice(1)+'</h1>'+button('›','move(1)')+'</div><div class="row">'+button('Сегодня',"month=today.slice(0,7);edit(today)")+button('+ Смена','edit(month===today.slice(0,7)?today:days().find(d=>!get(d).type)||days()[0])','primary')+'</div></div><div class="stats">'+[['Отработано',hm(sum('f'))],['План на месяц',hm(sum('p'))],['Ночные часы',hm(sum('n'))],['Расчёт',rub(total)]].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div>':''
+ let out=$('body')
+ if(page===0)out.innerHTML='<section><div class="row"><h2>Мои смены</h2><div class="row"><span class="tag done">Факт</span><span class="tag plan">План</span><span class="tag diff">Расхождение</span><span class="tag off">Отдых</span></div></div><div class="grid">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=>'<small>'+x+'</small>').join('')+'<div></div>'.repeat((new Date(ds[0]+'T12:00').getDay()+6)%7)+ds.map((d,i)=>{
+ let r=rs[i],c=cs[i];return button('<strong>'+(i+1)+'</strong>'+(work(r)?'<em>'+esc(r.route)+'</em><b>'+hm(c.f||c.p)+'</b><span class="wide">'+(r.manual?'По часам':(r.s||r.ps)+' – '+(r.e||r.pe))+'</span><span class="mobile">'+esc(r.route)+'</span>'+(c.d?'<span>'+(c.d>0?'+':'')+hm(c.d)+'</span>':''):esc(r.type?.slice(0,3)||'')),"edit('"+d+"')",'day '+c.state+(today===d?' today':''))}).join('')+'</div></section><p class="muted">Нажмите на день, чтобы заполнить смену или отметить отдых. Часы указаны в формате ЧЧ:ММ.</p>'+(!demo?button('Показать пример месяца','example()'):'')
+ if(page===1)ledger(ds,rs,cs,sum)
+ if(page===2)pay(m,total,sum)
+ if(page===3)repairs()
+ if(page===4)profile();let exp=data.profile.expiry;if(dateOk(exp)&&Date.parse(exp)-Date.parse(today)<=30*86400000)$('notice').innerHTML+=' Медсправка до '+esc(exp)
+}
+function fields(obj,spec){return '<div class="fields">'+spec.map(([k,l,t='text',v='',req=false])=>'<label>'+l+'<input name="'+k+'" type="'+t+'" value="'+esc(obj[k]??v)+'" '+(req?'required ':'')+(t==='number'?'min="0" step="'+(['rate','reserve','premium','extra','minus','paid'].includes(k)?'0.01':'1')+'"':'')+'></label>').join('')+'</div>'}
+const rates=[['rate','Линия, ₽/ч','number'],['reserve','Резерв, ₽/ч','number'],['premium','Доплата за ночь, %','number',40]]
+function modal(title,html,submit,del=''){
+ $('frm').innerHTML='<div class="row"><h2>'+title+'</h2>'+button('Закрыть',"$('dlg').close()")+'</div>'+html+'<div class="row">'+del+'<button class="primary">Сохранить</button></div>'
+ $('frm').onsubmit=e=>{e.preventDefault();let v=Object.fromEntries(new FormData(e.target));if(submit(v)!==false){$('dlg').close();save()}}
+ $('dlg').showModal();$('dlg').scrollTop=0
+}
+function acceptPlan(){let f=$('frm').elements;for(let [a,b] of [['s','ps'],['e','pe'],['b','pb'],['z','pp']])f[a].value=f[b].value;f.n.value='';f.manual.value=''}
+function valid(r){
+ if(!work(r))return types.includes(r.type)
+ for(let [a,b,c,z] of [['ps','pe','pb','pp'],['s','e','b','z']]){
+ if(a==='s'&&+r.manual){if(r.s||r.e||+r.b||+r.manual>1440)return false;continue}
+ if(!r[a]&&!r[b]&&!+r[c]&&!+r[z])continue
+ if(![r[a],r[b]].every(x=>typeof x==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(x))||dur(r[a],r[b])<=(+r[c]||0)||+r[z]>1440)return false}
+ return !!(r.ps||r.s||+r.manual)&&(!+r.n||+r.n<=calc(r).f)&&!(r.odo&&r.endOdo&&+r.odo>+r.endOdo)
+}
+function edit(d){
+ let {bus,rate,reserve,premium}=data.profile,r={bus,rate,reserve,premium,...get(d)}
+ modal('Смена · '+d.split('-').reverse().join('.'),'<label>День<select name="type" onchange="$(\'shift\').hidden=this.selectedIndex>1">'+types.map(t=>'<option '+(t===r.type?'selected':'')+'>'+t+'</option>').join('')+'</select></label><div id="shift" '+(r.type&&!work(r)?'hidden':'')+'>'+fields(r,[['route','Маршрут'],['exit','Выход'],['bus','Бортовой №'],['wb','Путевой лист №']])+'<b>План</b>'+fields(r,[['ps','Начало','time'],['pe','Окончание','time'],['pb','Перерыв, мин','number',0],['pp','ПЗВ, мин','number',0]])+'<div class="row"><b>Факт</b>'+button('Как в плане ↓','acceptPlan()')+'</div>'+fields(r,[['s','Начало','time'],['e','Окончание','time'],['b','Перерыв, мин','number',0],['z','ПЗВ, мин','number',0],['n','Ночь, мин (пусто = авто)','number'],['trip','Количество рейсов','number'],['manual','Только длительность без ПЗВ, мин (вместо времени)','number']])+'<small>После полуночи укажите время следующего утра. Ночь 22–06. Если перерыв был ночью, уточните ночные минуты вручную.</small><details><summary>Путевой лист и осмотры</summary>'+fields(r,[['plate','Госномер'],['garage','Гаражный №'],['odo','Одометр до, км','number'],['endOdo','После, км','number'],['pre','Предрейсовый осмотр'],['post','Послерейсовый осмотр']])+'</details><details '+(!r.rate?'open':'')+'><summary>Оплата смены</summary>'+fields(r,rates)+'<label><input type="checkbox" style="display:inline;width:auto" name="holiday" '+(r.holiday?'checked':'')+'> Двойная базовая оплата</label></details></div>'+fields(r,[['note','Примечание'],['until','Повторить план / отдых по','date']]),v=>{
+ let until=v.until;delete v.until
+ if(v.manual==='0')v.manual='';if(!work(v))v={type:v.type,note:v.note}
+ if(!valid(v)){alert('Проверьте начало и конец, перерывы, ночные минуты и одометр. Нужен план или факт.');return false}
+ if(until&&(until<d||until.slice(0,7)!==month)){alert('Выберите дату до конца этого месяца.');return false}
+ let extra=days().filter(x=>x>d&&x<=until&&!get(x).type)
+ if(extra.length&&work(v)&&!v.ps){alert('Для повторения нужен план');return false}
+ data.rows[d]=v
+ for(let x of extra)data.rows[x]=work(v)?Object.fromEntries(['type','ps','pe','pb','pp','bus','exit','route','rate','reserve','premium'].map(k=>[k,v[k]])):{type:v.type}
+ },get(d).type?button('Удалить',"if(confirm('Удалить запись?')){delete data.rows['"+d+"'];$('dlg').close();save()}",'bad'):'')
+}
+function matrix(){
+ return [['Дата','Тип','Маршрут','Выход','Борт','План','Факт','Часы','Ночь','Разница','₽','№ ПЛ','Пробег','Примечания'],...days().map(d=>{let r=get(d),c=calc(r);return [d,r.type,r.route,r.exit,r.bus,r.ps?r.ps+'–'+r.pe:'',r.s?r.s+'–'+r.e:'',c.f?hm(c.f):'',c.n?hm(c.n):'',c.d?(c.d>0?'+':'')+hm(c.d):'',c.f?c.pay.toFixed(2):'',r.wb,r.odo&&r.endOdo?r.endOdo-r.odo:'',r.note]})]
+}
+function ledger(ds,rs,cs,sum){
+ let [h,...rows]=matrix(),p=data.profile
+ $('body').innerHTML='<div class="row"><h2>Табель · '+esc(p.name||'Водитель')+' '+esc(p.tab)+'</h2><div>'+button('CSV','csv()')+button('Печать / PDF','print()')+'</div></div><p>Смен с фактом: '+cs.filter(c=>c.f).length+' · Разница по закрытым планам: '+hm(sum('d'))+' · Ожидают факта: '+cs.filter(c=>c.state==='plan').length+'</p><section><table><thead><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map((a,i)=>'<tr class="'+cs[i].state+'"><td>'+button(a[0].slice(8),"edit('"+a[0]+"')")+'<span class="printdate">'+a[0].slice(8)+'</span></td>'+a.slice(1).map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></section>'+checks()
+}
+function checks(){
+ let last,alerts=[]
+ for(let d of Object.keys(data.rows).sort()){let r=get(d);if(!r.s)continue
+ let start=Date.parse(d)/60000+mins(r.s),gap=start-last
+ if(d.startsWith(month)&&gap<(+data.profile.rest||0))alerts.push(d+' · '+(gap<0?'Смены пересекаются':'Между сменами '+hm(gap)))
+ last=start+dur(r.s,r.e)}
+ return '<p class="bad">'+alerts.join('<br>')+'</p>'
+}
+function pay(m,total,sum){
+ let missing=days().filter(d=>{let r=get(d);return calc(r).f&&!(+(r.type==='Резерв'?r.reserve:r.rate))})
+ $('body').innerHTML='<section><h2>Сверка с расчётным листком</h2><p>За смены с ночными и двойной ставкой: '+rub(sum('pay'))+'</p>'+(missing.length?'<p class="bad">Нет ставки за '+missing.map(d=>d.slice(8)).join(', ')+' число. Итог неполный.</p>':'')+'<form id="payform">'+fields(m,[['extra','Прочие начисления, ₽','number'],['minus','Все удержания, ₽','number'],['paid','К выплате по листку, ₽','number']])+'<button class="primary">Сохранить и сравнить</button></form><h2>'+(m.paid?'По листку минус расчёт: '+rub(+m.paid-total):'Расчёт к выплате: '+rub(total))+'</h2><p class="muted">Оценка по введённым ставкам. Оплачиваемое время = факт − перерыв + ПЗВ. Ночная доплата добавляется один раз. Налоги, премии и переработки внесите вручную. Ставка сохраняется в каждой смене.</p></section>'
+ $('payform').onsubmit=e=>{e.preventDefault();data.months[month]=Object.fromEntries(new FormData(e.target));save()}
+}
+function repairs(){
+ $('body').innerHTML='<div class="row"><h1>Заявки на ремонт</h1>'+button('+ Заявка','repair(-1)','primary')+'</div>'+data.repairs.map((r,i)=>'<section><div class="row"><b>'+esc(r.date)+' · Борт '+esc(r.bus)+'</b>'+button(r.closed?'Закрыта':'В работе','repair('+i+')')+'</div><p>'+esc(r.text)+'</p>'+button('Поделиться','share('+i+')')+'</section>').join('')+(!data.repairs.length?'<section>Добавьте неисправность. Бортовой номер подставится из сегодняшней смены.</section>':'')
+}
+function repair(i){let r=data.repairs[i]||{date:today,bus:get(today).bus||data.profile.bus}
+ modal('Заявка',fields(r,[['date','Дата','date',today,true],['bus','Бортовой №','text','',true]])+'<textarea required name="text" placeholder="Опишите неисправность">'+esc(r.text)+'</textarea><label><input type="checkbox" style="display:inline;width:auto" name="closed" '+(r.closed?'checked':'')+'> Устранено</label>',v=>{if(i<0)data.repairs.unshift(v);else data.repairs[i]=v})}
+async function share(i){let r=data.repairs[i],text=r.date+' · Борт '+r.bus+' · '+r.text;try{if(navigator.share)await navigator.share({text});else prompt('Скопируйте заявку',text)}catch{}}
+function download(name,str){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([str],{type:'application/octet-stream'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+function sample(){download('График.csv','\ufeffДата;Маршрут;Выход;Борт;Начало;Конец\r\n'+month+'-01;776;05;04123;06:00;14:00')}
+function csv(){download('Табель-'+month+'.csv','\ufeff'+matrix().map(row=>row.map(v=>'"'+String(v??'').replace(/^([=+@-])/,"'$1").replaceAll('"','""')+'"').join(';')).join('\r\n'))}
+function profile(){
+ $('body').innerHTML='<h1>Профиль водителя</h1><section><form id="pf">'+fields(data.profile,[['name','ФИО'],['tab','Табельный №'],['bus','Бортовой №'],['rest','Предупреждать об отдыхе менее, мин','number'],...rates,['expiry','Медсправка до','date']])+'<button class="primary">Сохранить профиль</button> <small>Ставки для новых смен</small></form></section><section><h2>Мои данные</h2><p>Копия JSON содержит персональные данные без шифрования. Храните её в защищённом месте.</p>'+button('Скачать копию JSON',"download('Маршрут-'+today+'.json',JSON.stringify(data))")+'<p>Для загрузки плана укажите даты в формате ГГГГ-ММ-ДД и время ЧЧ:ММ.</p>'+button('Образец графика CSV','sample()')+'<p>Восстановление копии или импорт смен из smena1, smena2, list и «Мой маршрут». При импорте старых форматов занятые даты пропускаются.</p><input type="file" accept=".json,.csv" onchange="readFile(this.files[0])"></section>'
+ $('pf').onsubmit=e=>{e.preventDefault();data.profile=Object.fromEntries(new FormData(e.target));save();alert('Профиль сохранён')}
+}
+function cleanRow(r){
+ if(!work(r))return {type:r.type,note:r.note}
+ let v={...r};if(v.manual===0)v.manual=''
+ for(let k of ['b','pb','z','pp','manual','n','rate','premium','reserve','odo','endOdo'])if(v[k]!=null&&v[k]!==''&&(!Number.isFinite(+v[k])||+v[k]<0))throw Error('Недопустимое число')
+ if(!valid(v))throw Error('Проверьте время смен')
+ return v
+}
+function dateOk(d){return /^\d{4}-\d\d-\d\d$/.test(d)&&!isNaN(Date.parse(d))&&new Date(d).toISOString().startsWith(d)}
+async function readFile(file){
+ if(!file)return
+ try{
+ let raw=(await file.text()).replace(/^\ufeff/,''),items=[],skip=0
+ if(file.name.toLowerCase().endsWith('.json')){
+ let o=JSON.parse(raw)
+ if(o.rows&&o.profile&&o.months&&Array.isArray(o.repairs)){
+ for(let [d,r] of Object.entries(o.rows)){if(!dateOk(d)||!types.includes(r.type))throw Error('Ошибка даты или типа');o.rows[d]=cleanRow(r)}
+ if(confirm('Заменить все данные резервной копией? Смен и отметок: '+Object.keys(o.rows).length)){data=o;save()}return}
+ if(Array.isArray(o.shifts))items=o.shifts.map(r=>[r.date,{route:r.route,manual:Math.round(r.line*60),n:Math.round(r.night*60),z:Math.round(r.pzv*60),holiday:r.holiday,rate:o.profile?.rate,note:'Импорт часов без коэффициентов'}])
+ else for(let [k,r] of Object.entries(o))if(k.startsWith('shift:'))items.push([r.date,{s:r.start,e:r.end,route:r.route,exit:r.exitNumber,trip:r.trips,b:r.netHours?Math.max(0,dur(r.start,r.end)-Math.round(r.netHours*60)):0}])
+ }else{
+ let rows=raw.split(/\r?\n/).map(l=>l.split(/;(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(s=>s.replace(/^"|"$/g,'').replaceAll('""','"')))
+ let i=rows.findIndex(a=>a[0]==='Дата'),kind=rows[i]?.[1]
+ for(let a of rows.slice(i+1)){if(!a[0])break
+ if(kind==='№ ПЛ')items.push([a[0],{wb:a[1],route:a[2],exit:a[3],garage:a[4],plate:a[5],s:a[6],e:a[7],odo:a[8],endOdo:a[9],pre:a[10],post:a[11],note:a[12]}])
+ if(kind==='Тип'&&rows[i][2]==='Начало')items.push([a[0],{type:a[1],s:a[2],e:a[3],z:a[4],n:Math.round(parseFloat(a[5].replace(',','.'))*60),holiday:a[6]==='Да',note:a[9]}])
+ if(kind==='Маршрут')items.push([a[0],{route:a[1],exit:a[2],bus:a[3],ps:a[4],pe:a[5]}])
+ }}
+ if(!items.length)throw Error('Формат не распознан')
+ let add={}
+ for(let [d,r] of items){try{if(!dateOk(d)||data.rows[d]||add[d]||!work({type:r.type||'Линия'}))throw Error();add[d]=cleanRow({rate:data.profile.rate,reserve:data.profile.reserve,premium:data.profile.premium??40,type:'Линия',...r})}catch{skip++}}
+ if(confirm('Добавить смен: '+Object.keys(add).length+'. Пропущено (ошибка или занятая дата): '+skip+'. Переносятся смены, без старых итогов зарплаты.')){Object.assign(data.rows,add);month=Object.keys(add)[0]?.slice(0,7)||month;page=0;save()}
+ }catch(e){alert('Импорт не выполнен. '+e.message)}
+}
+render()
+if(location.protocol!=='file:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js')
+</script><style>.printdate{display:none}@media print{.printdate{display:inline}td:last-child{white-space:normal;max-width:120px;overflow-wrap:anywhere}}</style></html>
